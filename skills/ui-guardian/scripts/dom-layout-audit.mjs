@@ -13,34 +13,49 @@
  * 7. Touch targets smaller than 40x40px on mobile viewports
  *
  * Usage:
- *   node dom-layout-audit.mjs <url> [--out-dir=/tmp/ui-audit] [--routes=/,/warnings]
+ *   node dom-layout-audit.mjs <url> [--out-dir=/tmp/ui-audit] [--routes=/,/warnings] [--storage-state=state.json]
+ *
+ * --storage-state: Playwright session file, to audit screens behind a login.
  */
 
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 
 async function loadPlaywright() {
-  try {
-    return await import('playwright');
-  } catch {
+  // The script usually lives in ~/.claude, so also look in the project it is run from
+  const fromProject = createRequire(path.join(process.cwd(), 'noop.js'));
+  for (const name of ['playwright', '@playwright/test']) {
     try {
-      return await import('@playwright/test');
+      return await import(name);
     } catch {
-      console.error(
-        'ERROR: Playwright is not installed. Run `npm i -D playwright && npx playwright install chromium`.'
-      );
-      process.exit(2);
+      try {
+        return fromProject(name);
+      } catch {
+        // try the next one
+      }
     }
   }
+  console.error(
+    'ERROR: Playwright is not installed. Run `npm i -D playwright && npx playwright install chromium` in the project.'
+  );
+  process.exit(2);
 }
 
 const args = process.argv.slice(2);
 const baseUrl = args.find((a) => !a.startsWith('--')) || process.env.UI_AUDIT_URL || 'http://localhost:3000';
 const outDirArg = args.find((a) => a.startsWith('--out-dir='));
 const routesArg = args.find((a) => a.startsWith('--routes='));
+const stateArg = args.find((a) => a.startsWith('--storage-state='));
+const storageState = stateArg ? path.resolve(stateArg.slice('--storage-state='.length)) : undefined;
 
-const outDir = outDirArg ? outDirArg.split('=')[1] : path.resolve(process.cwd(), '.claude/ui-audit-latest');
-const routes = routesArg ? routesArg.split('=')[1].split(',').filter(Boolean) : ['/'];
+if (storageState && !fs.existsSync(storageState)) {
+  console.error(`ERROR: --storage-state file not found: ${storageState}`);
+  process.exit(2);
+}
+
+const outDir = outDirArg ? outDirArg.slice('--out-dir='.length) : path.resolve(process.cwd(), '.claude/ui-audit-latest');
+const routes = routesArg ? routesArg.slice('--routes='.length).split(',').filter(Boolean) : ['/'];
 
 const VIEWPORTS = [
   { name: 'mobile', width: 375, height: 812, isMobile: true },
@@ -66,6 +81,7 @@ for (const route of routes) {
       deviceScaleFactor: vp.isMobile ? 2 : 1,
       isMobile: vp.isMobile,
       hasTouch: vp.isMobile,
+      storageState,
     });
     const page = await context.newPage();
 
@@ -309,6 +325,8 @@ for (const route of routes) {
       const fixedBottomBars = allEls.filter((el) => {
         const s = window.getComputedStyle(el);
         if (s.position !== 'fixed') return false;
+        // An open modal is dismissed, not scrolled past
+        if (el.closest('dialog, [role="dialog"], [role="alertdialog"]')) return false;
         const r = el.getBoundingClientRect();
         return r.bottom >= window.innerHeight - 4 && r.height >= 40 && r.width >= window.innerWidth * 0.8;
       });

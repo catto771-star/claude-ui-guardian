@@ -78,6 +78,18 @@ echo ".claude/ui-audit-latest/" >> .gitignore
 node ~/.claude/skills/ui-guardian/scripts/dom-layout-audit.mjs http://localhost:3000 --routes=/,/warnings
 ```
 
+Se as telas exigem login, salve a sessão do Playwright num arquivo e passe-o ao scanner. Ele procura o Playwright no projeto em que você o executa.
+
+```bash
+npx playwright codegen --save-storage=.claude/ui-audit-latest/state.json http://localhost:3000
+```
+
+```bash
+node ~/.claude/skills/ui-guardian/scripts/dom-layout-audit.mjs http://localhost:3000 --routes=/ --storage-state=.claude/ui-audit-latest/state.json
+```
+
+O arquivo contém a sessão aberta: use uma conta de teste e não o envie ao Git.
+
 ---
 
 ## Estrutura do Repositório

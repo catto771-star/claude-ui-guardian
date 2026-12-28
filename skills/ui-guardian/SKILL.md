@@ -24,6 +24,8 @@ node ~/.claude/skills/ui-guardian/scripts/dom-layout-audit.mjs http://localhost:
 
 *(Se a skill estiver instalada localmente no projeto, use `.claude/skills/ui-guardian/scripts/dom-layout-audit.mjs`.)*
 
+Se a tela exigir login, passe `--storage-state=<arquivo>` com uma sessão do Playwright de uma conta de teste. Sem isso, o scanner só audita a tela de entrada. Nunca versione esse arquivo.
+
 ## 4. Inspeção Visual Multimodal Obrigatória (Leia os Screenshots!)
 Mesmo se o scanner retornar 0 erros matemáticos, **você DEVE usar a ferramenta `Read` nos arquivos `.png` gerados** em `.claude/ui-audit-latest/` (especialmente `*__mobile.png`) e auditar visualmente cada item deste checklist:
 

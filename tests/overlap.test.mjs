@@ -33,4 +33,5 @@ for (const viewport of ['mobile', 'desktop']) {
   check(has('bad-shifted'), `${viewport}: destaque desalinhado é acusado`);
   check(has('BadNavB'), `${viewport}: colisão dentro da própria barra fixa é acusada`);
 }
+check(!issues.some((i) => i.type === 'FIXED_BOTTOM_NAV_CONTENT_CLIP'), 'pop-up aberto não conta como barra de rodapé');
 process.exit(failed ? 1 : 0);
