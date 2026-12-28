@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<style>
+  body { margin:0; font:16px/20px sans-serif; padding-bottom:80px }
+  .box { position:relative; height:40px; margin:0 0 20px; width:300px }
+  .box > * { position:absolute; top:0; left:0; height:30px; width:100px }
+  .tabs > .hl { background:#ddd; z-index:0 }
+  .tabs > button { z-index:1; background:none; border:0 }
+  .bar { position:sticky; top:0; height:40px; background:#eee }
+  nav { position:fixed; bottom:0; left:0; right:0; height:60px; background:#eee }
+  nav > * { position:absolute; left:10px; top:10px; width:100px; height:30px }
+</style>
+<main>
+  <!-- devem ser ignorados -->
+  <div class="box tabs"><span class="hl ok-tab"></span><button>OkTab</button></div>
+  <section><div class="bar"><span>OkSticky</span></div><div style="margin-top:-30px"><span>OkUnderSticky</span></div></section>
+  <!-- devem ser acusados -->
+  <div class="box"><span>BadText</span><span style="left:40px">BadBadge</span></div>
+  <div class="box tabs"><button>BadCovered</button><span class="hl bad-ontop" style="z-index:2"></span></div>
+  <div class="box tabs"><span class="hl bad-shifted" style="left:50px"></span><button>BadShifted</button></div>
+  <div style="height:900px"></div>
+  <p style="position:absolute;top:780px;left:10px;margin:0"><span>OkUnderNav</span></p>
+  <nav><span>BadNavA</span><span style="left:50px">BadNavB</span></nav>
+</main>

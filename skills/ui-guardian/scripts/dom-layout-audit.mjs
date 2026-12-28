@@ -165,12 +165,46 @@ for (const route of routes) {
         return hasDirectText || (isAtomicControl && el.children.length === 0);
       });
 
+      // Nearest fixed/sticky ancestor (or self): page content scrolls under it by design
+      const pinnedRoot = (el) => {
+        for (let n = el; n && n !== document.body; n = n.parentElement) {
+          const pos = window.getComputedStyle(n).position;
+          if (pos === 'fixed' || pos === 'sticky') return n;
+        }
+        return null;
+      };
+      const pinnedRoots = new Map(leafCandidates.map((el) => [el, pinnedRoot(el)]));
+
+      // z-index of el inside a shared ancestor; -0.5 = not positioned, so painted below positioned elements
+      const layerWithin = (el, ancestor) => {
+        let layer = -0.5;
+        for (let n = el; n && n !== ancestor; n = n.parentElement) {
+          const s = window.getComputedStyle(n);
+          if (s.position !== 'static') layer = parseInt(s.zIndex, 10) || 0;
+        }
+        return layer;
+      };
+
+      // Sliding highlight of tabs/toggles: empty absolute box painted BEHIND the label and covering it.
+      // A box painted on top, or shifted off the label, is still a real defect.
+      const isHighlightBehind = (box, other, ancestor, ix, iy) => {
+        if (box.children.length > 0 || box.textContent.trim() || !['SPAN', 'DIV', 'I'].includes(box.tagName)) return false;
+        if (window.getComputedStyle(box).position !== 'absolute') return false;
+        const ro = other.getBoundingClientRect();
+        if (ix < ro.width * 0.9 || iy < ro.height * 0.9) return false;
+        const boxLayer = layerWithin(box, ancestor);
+        const otherLayer = layerWithin(other, ancestor);
+        if (boxLayer !== otherLayer) return boxLayer < otherLayer;
+        return Boolean(box.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+      };
+
       const overlapReported = new Set();
       for (let i = 0; i < leafCandidates.length; i++) {
         const a = leafCandidates[i];
         for (let j = i + 1; j < leafCandidates.length; j++) {
           const b = leafCandidates[j];
           if (a.contains(b) || b.contains(a)) continue;
+          if (pinnedRoots.get(a) !== pinnedRoots.get(b)) continue;
 
           // Check elements sharing a close ancestor (within 4 levels, e.g. same card)
           let sharedCard = a.parentElement;
@@ -195,6 +229,7 @@ for (const route of routes) {
 
           // More than 24px² overlap and >= 3px vertical intrusion means real visual collision
           if (ix > 6 && iy >= 3 && area > 24) {
+            if (isHighlightBehind(a, b, sharedCard, ix, iy) || isHighlightBehind(b, a, sharedCard, ix, iy)) continue;
             const key = [describeEl(a), describeEl(b)].sort().join('::');
             if (!overlapReported.has(key)) {
               overlapReported.add(key);
